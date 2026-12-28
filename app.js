@@ -618,9 +618,42 @@ screens.cancion = id => {
 };
 
 // --- Ejercicios ---
-const EXERCISES = [["Cromático 1-2-3-4", "Calentamiento", "Un dedo por traste. Deja los dedos apoyados y alterna la púa: abajo, arriba."], ["Araña", "Calentamiento", "Salta entre dos cuerdas sin levantar los dedos más de lo necesario."], ["Dedos cruzados 1-3-2-4", "Calentamiento", "El mismo recorrido con otro orden de dedos, para darles independencia."], ["Saltos de cuerda", "Técnica", "Salta una cuerda y vuelve. Mira la mano derecha."], ["Ligados", "Técnica", "Toca solo la primera con la púa: la segunda, martilleando el dedo."], ["Por todo el mástil", "Técnica", "Sube un traste cada cuatro notas sin perder el pulso."], ["Pentatónica menor de La", "Escalas", "La caja más usada para improvisar. Sube y baja sin cortar."], ["Escala de Do mayor", "Escalas", "Di el nombre de cada nota mientras la tocas."], ["Arpegios Do · Lam · Fa · Sol", "Acordes", "Las notas de cada acorde, una a una. Escucha cómo cambia el color."]];
-const GROUPS = ['Calentamiento','Técnica','Escalas','Acordes'];
+const EXERCISES = [["Cromático 1-2-3-4", "Calentamiento", "Un dedo por traste. Deja los dedos apoyados y alterna la púa: abajo, arriba."], ["Araña", "Calentamiento", "Salta entre dos cuerdas sin levantar los dedos más de lo necesario."], ["Dedos cruzados 1-3-2-4", "Calentamiento", "El mismo recorrido con otro orden de dedos, para darles independencia."], ["Saltos de cuerda", "Técnica", "Salta una cuerda y vuelve. Mira la mano derecha."], ["Ligados", "Técnica", "Toca solo la primera con la púa: la segunda, martilleando el dedo."], ["Por todo el mástil", "Técnica", "Sube un traste cada cuatro notas sin perder el pulso."], ["Pentatónica menor de La", "Escalas", "La caja más usada para improvisar. Sube y baja sin cortar."], ["Escala de Do mayor", "Escalas", "Di el nombre de cada nota mientras la tocas."], ["Arpegios Do · Lam · Fa · Sol", "Arpegios", "Las notas de cada acorde, una a una. Escucha cómo cambia el color."]];
+// Los demás ejercicios: cada uno con la función que da sus notas (cuerda y traste) para la afinación elegida.
+const cells = t => t.map((_, i) => i);
+const position = (t, intervals, root, n = 1) => scalePosition(intervals, root, t, n).map(x => ({ s: x.string, f: x.fret }));
+const thereAndBack = path => [...path, ...path.slice(0, -1).reverse()];
+// Secuencias: la escala en grupos (de 3, de 4) o saltando de dos en dos (terceras), subiendo y bajando.
+const sequence = (path, shape) => [path, path.slice().reverse()].flatMap(p => p.flatMap((_, i) => i + Math.max(...shape) < p.length ? shape.map(k => p[i + k]) : []));
+const MAJOR = [0,2,4,5,7,9,11], MINOR = [0,2,3,5,7,8,10], HARMONIC = [0,2,3,5,7,8,11], PENTA = [0,3,5,7,10], PENTA_MAJOR = [0,2,4,7,9], BLUES = [0,3,5,6,7,10];
+const perString = frets => t => cells(t).flatMap(s => frets.map(f => ({ s, f })));
+const arpeggios = chords => t => chords.flatMap(([root, intervals]) => thereAndBack(position(t, intervals, root)));
+EXERCISES.push(
+  ['Dedos 1-4-2-3', 'Calentamiento', 'Cuesta más que el cromático. Despacio y sin levantar de más.', perString([1,4,2,3])],
+  ['Cromático al revés 4-3-2-1', 'Calentamiento', 'Empieza por el meñique y deja los demás preparados.', perString([4,3,2,1])],
+  ['Estiramiento 1-2-4', 'Calentamiento', 'Abre la mano sin forzar. Si duele, para.', perString([5,6,8])],
+  ['Púa alterna en una cuerda', 'Técnica', 'Abajo y arriba, siempre igual de fuerte.', t => cells(t).flatMap(s => [5,5,5,5,7,7,7,7,8,8,8,8].map(f => ({ s, f })))],
+  ['Cambio de cuerda', 'Técnica', 'Dos cuerdas vecinas sin romper el abajo-arriba.', t => cells(t).slice(0, -1).flatMap(s => [{ s, f: 5 }, { s: s + 1, f: 5 }, { s, f: 7 }, { s: s + 1, f: 7 }])],
+  ['Ligados de bajada', 'Técnica', 'Púa solo en la primera: la segunda suena al tirar del dedo.', perString([7,5,8,5])],
+  ['Trinos', 'Técnica', 'Una púa y el resto con la mano izquierda. Que suenen iguales.', perString([5,7,5,7,5,7,5,7])],
+  ['Octavas', 'Técnica', 'La misma nota, grave y aguda. Apaga la cuerda de en medio.', t => cells(t).slice(0, -2).flatMap(s => [3,5,7,8].flatMap(f => { const high = t[s] + f + 12 - t[s + 2]; return high >= 0 && high <= 22 ? [{ s, f }, { s: s + 2, f: high }] : []; }))],
+  ['Pentatónica menor, 2.ª posición', 'Escalas', 'La caja siguiente a la de siempre. Únelas.', t => thereAndBack(position(t, PENTA, 9, 2))],
+  ['Pentatónica en grupos de 3', 'Escalas', 'Tres notas y vuelve a empezar desde la siguiente.', t => sequence(position(t, PENTA, 9), [0,1,2])],
+  ['Pentatónica en grupos de 4', 'Escalas', 'Acentúa la primera de cada cuatro.', t => sequence(position(t, PENTA, 9), [0,1,2,3])],
+  ['Pentatónica mayor de Do', 'Escalas', 'El sonido alegre del country y del pop.', t => thereAndBack(position(t, PENTA_MAJOR, 0))],
+  ['Escala de blues de La', 'Escalas', 'La pentatónica con una nota de paso. Apóyate poco en ella.', t => thereAndBack(position(t, BLUES, 9))],
+  ['La menor natural', 'Escalas', 'Las mismas notas que Do mayor, empezando en La.', t => thereAndBack(position(t, MINOR, 9))],
+  ['La menor armónica', 'Escalas', 'La séptima sube: suena clásico, casi oriental.', t => thereAndBack(position(t, HARMONIC, 9))],
+  ['Do mayor en terceras', 'Escalas', 'Salta una nota cada vez. Muy útil para hacer melodías.', t => sequence(position(t, MAJOR, 0), [0,2])],
+  ['Do mayor en grupos de 3', 'Escalas', 'Tres notas y vuelve a empezar desde la siguiente.', t => sequence(position(t, MAJOR, 0), [0,1,2])],
+  ['Do mayor en grupos de 4', 'Escalas', 'La secuencia clásica para ganar velocidad.', t => sequence(position(t, MAJOR, 0), [0,1,2,3])],
+  ['Arpegios mayores Do · Fa · Sol', 'Arpegios', 'Fundamental, tercera y quinta. Que no se monten las notas.', arpeggios([[0,[0,4,7]],[5,[0,4,7]],[7,[0,4,7]]])],
+  ['Arpegios menores Lam · Rem · Mim', 'Arpegios', 'Escucha la tercera menor.', arpeggios([[9,[0,3,7]],[2,[0,3,7]],[4,[0,3,7]]])],
+  ['Arpegios de séptima Rem7 · Sol7 · Domaj7', 'Arpegios', 'El ii-V-I del jazz, nota a nota.', arpeggios([[2,[0,3,7,10]],[7,[0,4,7,10]],[0,[0,4,7,11]]])],
+);
+const GROUPS = ['Calentamiento','Técnica','Escalas','Arpegios'];
 function exerciseSteps(id, t) {
+  if (EXERCISES[id][3]) return EXERCISES[id][3](t);
   const strings = t.map((_, i) => i), step = (s, f) => ({ s, f });
   const up = (notes, from, to) => { const path = strings.flatMap(s => Array.from({ length: to - from + 1 }, (_, i) => from + i).filter(f => notes.includes((t[s] + f) % 12)).map(f => step(s, f))); return [...path, ...path.slice(0, -1).reverse()]; };
   if (id === 0) return [...strings.flatMap(s => [1,2,3,4].map(f => step(s, f))), ...strings.slice().reverse().flatMap(s => [4,3,2,1].map(f => step(s, f)))];
@@ -633,16 +666,11 @@ function exerciseSteps(id, t) {
   if (id === 7) return up([0,2,4,5,7,9,11], 7, 10);
   return [[0,4,7],[9,0,4],[5,9,0],[7,11,2]].flatMap(c => up(c, 0, 3));
 }
-let proposal = null;
 const exerciseRow = i => el('button', { class: 'card', onclick: () => { ex.session = null; go('ejercicio/' + i); } }, T(EXERCISES[i][0]));
-const pickExercises = () => GROUPS.map(g => { const ids = EXERCISES.map((e, i) => i).filter(i => EXERCISES[i][1] === g); return ids[Math.floor(Math.random() * ids.length)]; });
-screens.rutinas = () => {
-  proposal ??= pickExercises();
-  return [h(T('Ejercicios')),
-    grey(T('Propuesta para hoy')), chips(1, proposal.map(exerciseRow)),
-    chip(T('Otra propuesta'), false, () => { proposal = pickExercises(); render(); }),
-    GROUPS.map(g => [grey(T(g), 'left'), chips(1, EXERCISES.map((e, i) => e[1] === g ? exerciseRow(i) : null).filter(Boolean))])];
-};
+let exerciseGroup = 'Calentamiento';
+screens.rutinas = () => [h(T('Ejercicios')),
+  chips(2, GROUPS.map(g => chip(T(g), g === exerciseGroup, () => { exerciseGroup = g; render(); }))),
+  chips(1, EXERCISES.map((e, i) => e[1] === exerciseGroup ? exerciseRow(i) : null).filter(Boolean))];
 const ex = { bpm: 70, faster: false };
 screens.ejercicio = id => {
   const [name, , tip] = EXERCISES[id], t = fretted(), steps = exerciseSteps(id, t);
