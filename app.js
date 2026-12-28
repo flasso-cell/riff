@@ -701,20 +701,48 @@ screens.grabadora = () => {
   const silence = () => { player.pause(); if (player.src) URL.revokeObjectURL(player.src); if (sounding) sounding.textContent = '▶'; sounding = null; };
   cleanup.push(silence);
   player.onended = silence;
-  const row_ = a => el('div', { class: 'row' },
-    el('button', { style: 'padding:14px;color:#e9cf94;font-size:20px', onclick: e => { const me = e.currentTarget, was = sounding === me; silence(); if (was) return; stopSound(); session('playback'); player.src = URL.createObjectURL(a.blob); player.play(); sounding = me; me.textContent = '■'; } }, '▶'),
-    el('span', { style: 'flex:1' }, el('b', {}, a.name)),
-    // Cambiar de categoría
-    select(categories().map(c => [c, T(c)]), a.cat ?? 'Ensayos', v => tx('readwrite', s => s.put({ ...a, cat: v })).then(reload)),
-    el('button', { style: 'padding:10px', onclick: e => { const t = e.currentTarget; if (t.dataset.sure) { silence(); tx('readwrite', s => s.delete(a.id)).then(reload); } else { t.dataset.sure = '1'; t.textContent = T('¿Seguro?'); } } }, T('Borrar')));
+  const save = a => tx('readwrite', s => s.put(a)).then(reload);
+  // Campo para escribir un nombre, con el propuesto ya puesto.
+  const naming = (value, done, other) => {
+    const input = el('input', { type: 'text', value, onfocus: e => e.target.select(), onkeydown: e => { if (e.key === 'Enter') done(input.value.trim()); } });
+    return { input, box: el('div', { style: 'width:100%' }, input, el('div', { class: 'row', style: 'padding-top:8px' },
+      el('button', { class: 'pill', onclick: () => done(input.value.trim()) }, T('Guardar')), other)) };
+  };
+  const row_ = a => {
+    const small = (text, onclick) => el('button', { class: 'grey', style: 'padding:8px 6px', onclick }, text);
+    const title = el('span', { style: 'flex:1' }, el('b', {}, a.name));
+    const item = el('div', { style: 'width:100%;border-bottom:1px solid #2d2219;padding:4px 0' },
+      el('div', { class: 'row' },
+        el('button', { style: 'padding:14px 10px 14px 0;color:#e9cf94;font-size:20px', onclick: e => { const me = e.currentTarget, was = sounding === me; silence(); if (was) return; stopSound(); session('playback'); player.src = URL.createObjectURL(a.blob); player.play(); sounding = me; me.textContent = '■'; } }, '▶'),
+        title),
+      el('div', { class: 'row between' },
+        // Cambiar de categoría
+        select(categories().map(c => [c, T(c)]), a.cat ?? 'Ensayos', v => save({ ...a, cat: v })),
+        small(T('Renombrar'), () => {
+          const edit = naming(a.name, v => v ? save({ ...a, name: v }) : reload(), el('button', { class: 'grey', style: 'padding:8px', onclick: reload }, T('Cancelar')));
+          silence(); item.replaceChildren(edit.box); edit.input.focus();
+        }),
+        small(T('Borrar'), e => { const t = e.currentTarget; if (t.dataset.sure) { silence(); tx('readwrite', s => s.delete(a.id)).then(reload); } else { t.dataset.sure = '1'; t.textContent = T('¿Seguro?'); } })));
+    return item;
+  };
+  // Al parar se propone un nombre; se puede cambiar antes de guardar.
+  const asking = el('div', { style: 'width:100%' });
+  let pending = null;
+  const keep = name => {
+    if (!pending) return;
+    const { blob, cat, proposed } = pending;
+    pending = null; asking.replaceChildren();
+    addAudio(name || proposed, blob, cat).then(reload);
+  };
   reload();
   let recorder;
   const stop = () => { if (recorder?.state === 'recording') recorder.stop(); };
-  cleanup.push(stop);
+  cleanup.push(stop, () => keep(asking.querySelector('input')?.value.trim()));
   const button = ring('●', async () => {
     if (recorder?.state === 'recording') return stop();
     try {
       silence();
+      keep(asking.querySelector('input')?.value.trim());
       const stream = await microphone(), parts = [];
       recorder = new MediaRecorder(stream);
       recorder.ondataavailable = e => parts.push(e.data);
@@ -722,7 +750,14 @@ screens.grabadora = () => {
         stream.getTracks().forEach(t => t.stop());
         light.className = 'lamp'; button.textContent = '●';
         const d = new Date();
-        addAudio(`${d.toLocaleDateString()} ${d.toLocaleTimeString().slice(0, 5)}`, new Blob(parts, { type: recorder.mimeType }), shelf).then(reload);
+        pending = { blob: new Blob(parts, { type: recorder.mimeType }), cat: shelf, proposed: `${d.toLocaleDateString()} ${d.toLocaleTimeString().slice(0, 5)}` };
+        // Si ya has salido de la pantalla, se guarda con ese nombre para no perderlo.
+        if (!asking.isConnected) return keep();
+        const edit = naming(pending.proposed, keep, el('button', { class: 'grey', style: 'padding:8px', onclick: e => {
+          const t = e.currentTarget; if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = T('¿Seguro?'); return; }
+          pending = null; asking.replaceChildren();
+        } }, T('Descartar')));
+        asking.replaceChildren(grey(T('Ponle nombre')), edit.box);
       };
       recorder.start(1000);
       light.className = 'lamp r'; button.textContent = '■';
@@ -742,7 +777,7 @@ screens.grabadora = () => {
     const gone = shelf;
     tx('readonly', s => s.getAll()).then(all => Promise.all(all.filter(a => a.cat === gone).map(a => tx('readwrite', s => s.put({ ...a, cat: 'Ideas' }))))).then(() => { store.set('categorias', store.get('categorias', []).filter(c => c !== gone)); shelf = 'Ideas'; render(); });
   } }, T('Borrar esta categoría'));
-  return [h(T('Grabar')), tabs, adder, light, button, grey(`${T('Toca ● para grabar. Se guarda en')} «${T(shelf)}».`), error, list, remove,
+  return [h(T('Grabar')), tabs, adder, light, button, grey(`${T('Toca ● para grabar. Se guarda en')} «${T(shelf)}».`), error, asking, list, remove,
     grey(T('Importar audio')), file];
 };
 screens.bucle = id => {
