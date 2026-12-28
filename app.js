@@ -369,7 +369,7 @@ screens.acordes = () => {
       ring('▶', () => play(strum(shapes[i].map((f, s) => f === null ? null : t[s] + f).filter(x => x !== null).sort((a, b) => a - b), 1.6), false, 'acorde'))]
       : grey(T('No hay una forma cómoda en esta afinación'));
   }
-  return [h(T('Acordes')), el('button', { class: 'pill', onclick: () => go('aprender') }, T('Aprender a tocarlos')),
+  return [h(T('Acordes')),
     chips(2, [chip(T('Acorde'), !ch.triads, () => upd({ triads: false })),
       chip(T('Triadas e inversiones'), ch.triads, () => upd({ triads: true, type: ['', 'm', 'dim', 'aug'].includes(ch.type) ? ch.type : type.intervals.includes(3) ? 'm' : '' }))]),
     rootPicker(ch.root, r => upd({ root: r, position: 0 })),
