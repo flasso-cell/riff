@@ -394,7 +394,9 @@ screens.progresiones = () => {
   const at = fifths.indexOf(root);
   const circle = el('div', { style: 'position:relative;width:290px;height:290px;flex:none;touch-action:none' },
     el('div', { style: 'position:absolute;inset:23px;border:1px solid #3b2d20;border-radius:50%' }),
-    el('div', { class: 'grey', style: 'position:absolute;left:0;right:0;top:136px;text-align:center' }, T('Tonalidad')));
+    el('div', { style: 'position:absolute;left:0;right:0;top:112px;text-align:center' },
+      el('div', { class: 'grey' }, T('Tonalidad')), el('div', { style: 'font:44px serif;color:#e9cf94' }, TAB_LETTERS[root])));
+  const setKey = note => { if (note === root) return; if (playing === 'bucle') stopSound(); pr.target = -1; pr.scale = 0; store.set('tonalidad', note); chordSound({ root: note, type: keyChords(note, pr.mode, false)[0].type }); render(); };
   const notes = fifths.map(note => {
     const c = inKey.find(c => c.root === note);
     // En el círculo, cifrado como en los tabs: C mayor, Cm menor, Cdim disminuido.
@@ -429,8 +431,10 @@ screens.progresiones = () => {
   const ideas = group ? group[1].map(([name, degrees]) => [name ? T(name) : degrees, degrees.split(' ').map(d => degreeChord(d, root))])
     : PROGRESSIONS[pr.mode].map(d => ['', d.map(x => chordsKey[x - 1])]);
   return [h(T('Progresiones')),
-    grey(T('Toca un círculo para oírlo. Gira la rueda para cambiar de tono.')),
+    grey(T('Elige el tono')),
+    chips(6, TAB_LETTERS.map((l, n) => chip(l, n === root, () => setKey(n)))),
     circle,
+    grey(T('Toca un círculo de la rueda para oírlo.')),
     grey(T('Modo')),
     chips(2, MODE_NAMES.map((n, i) => chip(T(n), pr.mode === i, () => upd({ mode: i })))),
     ...proposalBlock(root, sound),
