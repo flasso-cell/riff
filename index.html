@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Riff</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Riff">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#17110d">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#17110d;color:#f2e8d5;font-family:system-ui,sans-serif;font-size:14px;user-select:none;-webkit-user-select:none}
+#app{max-width:480px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:18px;min-height:100vh}
+button,select,input,textarea{font:inherit;color:inherit;background:none;border:0;outline:0}
+h4{font-weight:400;font-size:12px;letter-spacing:5px;text-transform:uppercase;color:#998b73;text-align:center}
+.serif{font-family:serif}.grey{color:#998b73;font-size:13px}.left{align-self:flex-start}
+.grid{display:grid;gap:7px;width:100%}.row{display:flex;gap:10px;align-items:center;justify-content:center;width:100%}.between{justify-content:space-between}
+.chip{border:1px solid #3b2d20;border-radius:22px;min-height:40px;padding:6px 10px;color:#998b73;width:100%}
+.chip.on{border-color:#e9cf94;color:#f2e8d5}
+.card{border:1px solid #3b2d20;border-radius:14px;min-height:52px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;font-family:serif;font-size:18px}
+.card small{font:12px system-ui;color:#998b73}.card.on{border-color:#e9cf94}
+.lamp{width:12px;height:12px;border-radius:50%;background:#3b2d20;display:inline-block;flex:none}.lamp.g{background:#8fe05a;box-shadow:0 0 10px 2px #6fc43a}.lamp.r{background:#d9453a;box-shadow:0 0 10px 2px #b3261e}
+.ring{width:76px;height:76px;border:1px solid #e9cf94;border-radius:50%;color:#e9cf94;font-size:24px;box-shadow:0 0 16px #e9cf9440;flex:none}
+.small{width:40px;height:40px;font-size:17px;box-shadow:none}
+.pill{border:1px solid #e9cf94;border-radius:22px;padding:9px 16px}
+select{border-bottom:1px solid #3b2d20;padding:6px 4px;font:20px serif;text-align:center;max-width:100%}option,optgroup{background:#241b14;color:#f2e8d5;font-size:16px}
+input[type=range]{width:100%;accent-color:#e9cf94}
+input[type=text],textarea{width:100%;border:1px solid #3b2d20;border-radius:12px;padding:10px;user-select:text;-webkit-user-select:text}
+textarea{min-height:300px;font:13px monospace;white-space:pre}
+.item{display:flex;align-items:center;gap:16px;width:100%;padding:10px 2px;border-bottom:1px solid #2d2219;text-align:left}
+.item svg{width:28px;height:28px;color:#e9cf94;flex:none}.item b{font:400 18px serif;display:block}
+.big{font:400 92px serif;line-height:1.1}
+pre{font:var(--f,14px)/1.6 monospace;white-space:pre-wrap;width:100%}
+.song{height:52vh;overflow:auto;width:100%}
+.back{align-self:flex-start;color:#e9cf94;font-size:16px;padding:6px 10px 6px 0;margin-bottom:-12px}
+button{touch-action:manipulation}
+</style></head><body><div id="app"></div>
+<script src="datos.js"></script><script src="core.js"></script><script src="oido.js"></script><script src="app.js"></script>
+<script>navigator.serviceWorker?.register("sw.js");</script></body></html>
