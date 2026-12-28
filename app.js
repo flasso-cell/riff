@@ -250,7 +250,7 @@ screens.afinador = () => {
       lamps[2].className = 'lamp' + (!ok && cents > 0 ? ' r' : '');
       strings.forEach(x => x.e.classList.toggle('on', x.n === midi));
     }, 90);
-  }).catch(() => { error.textContent = 'Para el micrófono, abre este enlace en Safari y permite el acceso.'; });
+  }).catch(() => { error.textContent = 'No puedo usar el micrófono. Permite el acceso e inténtalo de nuevo.'; });
   return [h(T('Afinador')), m, name, hz, chips(strings.length, strings.map(x => x.e)), row(...lamps), error];
 };
 
@@ -773,7 +773,7 @@ screens.grabadora = () => {
       };
       recorder.start(1000);
       light.className = 'lamp r'; button.textContent = '■';
-    } catch { error.textContent = 'Para el micrófono, abre este enlace en Safari y permite el acceso.'; }
+    } catch { error.textContent = 'No puedo usar el micrófono. Permite el acceso e inténtalo de nuevo.'; }
   });
   // Categorías: las dos de siempre y las que cree cada uno.
   if (!categories().includes(shelf)) shelf = 'Ensayos';
@@ -964,7 +964,7 @@ screens.tararear = () => {
       };
       button.textContent = '■'; light.className = 'lamp r'; info.textContent = T('Escuchando…');
       results.replaceChildren();
-    } catch { info.textContent = 'Para el micrófono, abre este enlace en Safari y permite el acceso.'; }
+    } catch { info.textContent = 'No puedo usar el micrófono. Permite el acceso e inténtalo de nuevo.'; }
   });
   const results = el('div', { style: 'width:100%;display:flex;flex-direction:column;gap:12px;text-align:center' });
   const notes = humNotes(hum.frames), ready = notes.filter(n => n !== null).length >= 8;
@@ -1033,7 +1033,7 @@ screens.borrador = () => {
       const data = new Float32Array(8192);
       timer = setInterval(() => { analyser.getFloatTimeDomainData(data); const c = detectChord(data, ctx.sampleRate); readings.push(c); now.textContent = c ? chordName(c) : '–'; }, 100);
       button.textContent = '■'; result.replaceChildren();
-    } catch { error.textContent = 'Para el micrófono, abre este enlace en Safari y permite el acceso.'; }
+    } catch { error.textContent = 'No puedo usar el micrófono. Permite el acceso e inténtalo de nuevo.'; }
   });
   const result = el('div', { style: 'width:100%;display:flex;flex-direction:column;gap:12px;text-align:center' });
   const list = draft.chords;
@@ -1099,7 +1099,7 @@ screens.leccion = () => {
         heard.textContent = good ? `${T('Suena bien')}: ${chordName(got)}` : `${T('Oigo')} ${chordName(got)}`;
         if (hits >= 4) { close(); heard.textContent = `✓ ${T('Acorde conseguido')}`; const k = store.get('aprendidos', []); if (!k.includes(c.id)) store.set('aprendidos', [...k, c.id]); }
       }, 110);
-    } catch { error.textContent = 'Para el micrófono, abre este enlace en Safari y permite el acceso.'; }
+    } catch { error.textContent = 'No puedo usar el micrófono. Permite el acceso e inténtalo de nuevo.'; }
   } }, T('Tócalo'));
   return [h(lessonName(c)), fingerBox(c), grey(T('1 índice · 2 corazón · 3 anular · 4 meñique')),
     row(ring('▶', () => play(lessonSound(c), false, 'acorde'), true)), listen, heard, error];
@@ -1166,7 +1166,7 @@ screens.componer = () => {
           if (ok) idea.step = 2; else idea.message = 'No te he oído bien. Acércate al móvil y prueba otra vez.';
           render();
         }), grey('Cuando termines, toca el cuadrado'));
-      } catch { box.append(grey('Para el micrófono, abre este enlace en Safari y permite el acceso.')); }
+      } catch { box.append(grey('No puedo usar el micrófono. Permite el acceso e inténtalo de nuevo.')); }
     };
     box.append(title('¿Qué idea tienes?'), big('La tarareo', () => start('voz')), big('La toco', () => start('guitarra')), idea.message && grey(idea.message) || '');
     return [dots, box];
