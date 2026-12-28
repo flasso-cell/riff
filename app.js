@@ -1195,3 +1195,16 @@ function render() {
   scrollTo(0, y);
 }
 render();
+
+// Volver atrás arrastrando desde el borde izquierdo (instalada, el móvil no trae ese gesto).
+let swipeFrom = null;
+addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  swipeFrom = e.touches.length === 1 && t.clientX < 32 && !e.target.closest('input,textarea') ? { x: t.clientX, y: t.clientY } : null;
+}, { passive: true });
+addEventListener('touchend', e => {
+  if (!swipeFrom) return;
+  const t = e.changedTouches[0], dx = t.clientX - swipeFrom.x, dy = Math.abs(t.clientY - swipeFrom.y);
+  swipeFrom = null;
+  if (dx > 70 && dy < dx / 2 && stack.length > 1) back();
+});
