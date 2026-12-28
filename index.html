@@ -32,6 +32,9 @@ pre{font:var(--f,14px)/1.6 monospace;white-space:pre-wrap;width:100%}
 .song{height:52vh;overflow:auto;width:100%}
 .back{align-self:flex-start;color:#e9cf94;font-size:16px;padding:6px 10px 6px 0;margin-bottom:-12px}
 button{touch-action:manipulation}
+/* En iPad y tabletas todo se ve más grande, aprovechando la pantalla. En el móvil no cambia nada. */
+@media (min-width:700px) and (min-height:700px){#app{--zoom:1.45;zoom:var(--zoom);max-width:500px;min-height:calc(100vh / var(--zoom))}.song{height:36vh}}
+@media (min-width:1000px) and (min-height:950px){#app{--zoom:1.7}}
 </style></head><body><div id="app"></div>
 <script src="datos.js"></script><script src="core.js"></script><script src="oido.js"></script><script src="app.js"></script>
 <script>navigator.serviceWorker?.register("sw.js");</script></body></html>

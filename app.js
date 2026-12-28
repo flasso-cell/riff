@@ -424,7 +424,7 @@ screens.progresiones = () => {
   });
   place(0); circle.append(...notes);
   let from = null, turn = 0, dragged = false;
-  const angle = e => { const r = circle.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - 145, e.clientX - r.left - 145); };
+  const angle = e => { const r = circle.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); };
   circle.onpointerdown = e => { from = { a: angle(e), x: e.clientX, y: e.clientY }; turn = 0; dragged = false; };
   circle.onpointermove = e => {
     if (!from) return;
