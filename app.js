@@ -102,7 +102,7 @@ function scalePosition(intervals, root, t, number) {
     if (out.every(n => n.fret >= 0)) return out;
   }
 }
-function fretboard(intervals, root) {
+function fretboard(intervals, root, names = NOTES) {
   const t = tuning(), order = mirrored(t.map((_, i) => i)), count = intervals.length;
   if (neck.pos > count) neck.pos = 1;
   const rows = el('div'), ideas = el('div', { style: 'width:100%;display:flex;flex-direction:column;gap:8px;text-align:center' });
@@ -122,7 +122,7 @@ function fretboard(intervals, root) {
           const midi = t[s] + f, n = midi % 12;
           const show = shape ? shape.some(x => x.string === s && x.fret === f) : intervals.includes((n - root + 12) % 12);
           const dot = show && el('button', { style: `width:31px;height:31px;border-radius:50%;font-size:12px;border:1px solid #e9cf9480;background:${n===root?'#e9cf94':'#17110d'};color:${n===root?'#2a2018':'#f2e8d5'}`,
-            onclick: () => { neck.note = n; play(tone(freq(midi), 0.6), false, 'nota'); draw(); } }, NOTES[n]);
+            onclick: () => { neck.note = n; play(tone(freq(midi), 0.6), false, 'nota'); draw(); } }, names[n]);
           if (dot) cells.set(s + ':' + f, dot);
           return el('div', { style: 'flex:1;display:flex;align-items:center;justify-content:center;background:linear-gradient(#3b2d20,#3b2d20) center/1px 100% no-repeat' }, dot);
         }));
@@ -205,9 +205,16 @@ screens.inicio = () => [
         el('span', { html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${DATOS.icons[{ componer: 'progresiones', tararear: 'grabadora' }[id] ?? id]}</svg>` }),
         el('span', { style: 'flex:1' }, el('b', {}, T(TOOLS[id][0])), el('span', { class: 'grey' }, T(TOOLS[id][1]))), el('span', { class: 'grey' }, '›'))))),
 ];
-screens.ajustes = () => [h(T('Ajustes')), grey(T('Instrumento')),
-  chips(2, INSTRUMENTS.map(([n]) => chip(T(n), n === instrument, () => { instrument = n; store.set('instrumento', n); render(); }))),
+screens.ajustes = () => {
+  const kind = n => n.split(' · ')[0], kinds = [...new Set(INSTRUMENTS.map(([n]) => kind(n)))];
+  const pick = n => { instrument = n; store.set('instrumento', n); render(); };
+  return [h(T('Ajustes')), grey(T('Instrumento')),
+  chips(2, kinds.map(k => chip(T(k), k === kind(instrument), () => { if (k !== kind(instrument)) pick(k); }))),
+  grey(T('Afinación')),
+  chips(2, INSTRUMENTS.filter(([n]) => kind(n) === kind(instrument)).map(([n, t]) => chip(n.includes(' · ') ? T(n.split(' · ')[1]) : T('Estándar'), n === instrument, () => pick(n)))),
+  grey(tuning().map(m => NOTES[m % 12]).join(' · ')),
   chip(T('Modo zurdo') + (lefty ? ' ✓' : ''), lefty, () => { lefty = !lefty; store.set('zurdo', lefty); render(); })];
+};
 
 // --- Afinador ---
 async function microphone() {
@@ -392,15 +399,19 @@ screens.progresiones = () => {
   const inKey = keyChords(root, pr.mode, false);
   const fifths = Array.from({ length: 12 }, (_, i) => i * 7 % 12);
   const at = fifths.indexOf(root);
+  const spelled = spelling(root, pr.mode, TAB_LETTERS);
+  keyNames = spelled.map(n => 'CDEFGAB'[n.letter] + accidental(n.acc));
+  // Los mismos nombres, en Do Re Mi, para el mástil.
+  soloNames = spelled.map(n => NOTES[[0,2,4,5,7,9,11][n.letter]] + accidental(n.acc));
   const circle = el('div', { style: 'position:relative;width:290px;height:290px;flex:none;touch-action:none' },
     el('div', { style: 'position:absolute;inset:23px;border:1px solid #3b2d20;border-radius:50%' }),
     el('div', { style: 'position:absolute;left:0;right:0;top:112px;text-align:center' },
-      el('div', { class: 'grey' }, T('Tonalidad')), el('div', { style: 'font:44px serif;color:#e9cf94' }, TAB_LETTERS[root])));
+      el('div', { class: 'grey' }, T('Tonalidad')), el('div', { style: 'font:44px serif;color:#e9cf94' }, keyNames[root])));
   const setKey = note => { if (note === root) return; if (playing === 'bucle') stopSound(); pr.target = -1; pr.scale = 0; store.set('tonalidad', note); chordSound({ root: note, type: keyChords(note, pr.mode, false)[0].type }); render(); };
   const notes = fifths.map(note => {
     const c = inKey.find(c => c.root === note);
     // En el círculo, cifrado como en los tabs: C mayor, Cm menor, Cdim disminuido.
-    const letter = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][note];
+    const letter = keyNames[note];
     const label = letter + (c ? c.type : '');
     return el('button', { style: `position:absolute;width:46px;height:46px;border-radius:50%;font:${label.length > 3 ? 14 : 18}px serif;border:1px solid ${c?'#e9cf94':'#3b2d20'};background:${note===root?'#e9cf94':'#17110d'};color:${note===root?'#2a2018':c?'#f2e8d5':'#998b73'}`,
       onclick: () => { if (!dragged) chordSound(c ?? { root: note, type: '' }); } }, label);
@@ -432,7 +443,7 @@ screens.progresiones = () => {
     : PROGRESSIONS[pr.mode].map(d => ['', d.map(x => chordsKey[x - 1])]);
   return [h(T('Progresiones')),
     grey(T('Elige el tono')),
-    chips(6, TAB_LETTERS.map((l, n) => chip(l, n === root, () => setKey(n)))),
+    chips(6, TAB_LETTERS.map((_, n) => { const s = spelling(n, pr.mode, TAB_LETTERS)[n]; return chip('CDEFGAB'[s.letter] + accidental(s.acc), n === root, () => setKey(n)); })),
     circle,
     grey(T('Toca un círculo de la rueda para oírlo.')),
     grey(T('Modo')),
@@ -441,7 +452,8 @@ screens.progresiones = () => {
     ...soloBlock(root)];
 };
 const TAB_LETTERS = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
-const letters = c => TAB_LETTERS[c.root] + c.type;
+let keyNames = TAB_LETTERS, soloNames = NOTES;
+const letters = c => keyNames[c.root] + c.type;
 const chosenChords = root => pr.degrees ? pr.degrees.map(x => keyChords(root, pr.mode, false)[x - 1]) : [];
 // Nada propuesto hasta que se pide: cada toque saca una distinta, al azar.
 const loop = list => play(backing(list, bs.style, bs.bpm, bs.parts), true, 'bucle');
@@ -478,8 +490,8 @@ function soloBlock(root) {
   return [grey(T('Para improvisar encima'), 'left'),
     list.length > 0 && chips(5, [chip(T('Todo'), !chord, () => { pr.target = -1; pr.scale = 0; render(); }),
       ...list.map((c, i) => chip(letters(c), pr.target === i, () => { pr.target = i; pr.scale = 0; render(); }))]),
-    chips(2, options.map(o => chip(`${TAB_LETTERS[base]} ${T(o[0])}`, o === scale, () => { pr.scale = options.indexOf(o); render(); }))),
-    fretboard(scale[1], base)];
+    chips(2, options.map(o => chip(`${keyNames[base]} ${T(o[0])}`, o === scale, () => { pr.scale = options.indexOf(o); render(); }))),
+    fretboard(scale[1], base, soloNames)];
 }
 
 // --- Base ---

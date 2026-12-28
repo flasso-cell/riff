@@ -18,14 +18,35 @@ const SCALES = DATOS.families.flatMap(f => f[1]);
 const CHORDS = DATOS.chords.map(([suffix, intervals, e, a]) => ({ suffix, intervals, e, a }));
 const chordType = s => CHORDS.find(c => c.suffix === s);
 const chordName = c => NOTES[c.root] + c.type;
+// «Instrumento» es la afinación estándar; «Instrumento · nombre», las demás. Cuerdas en orden, de la de arriba a la de abajo.
 const INSTRUMENTS = [
   ['Guitarra', [40,45,50,55,59,64]], ['Guitarra · Drop D', [38,45,50,55,59,64]],
-  ['Guitarra · medio tono abajo', [39,44,49,54,58,63]], ['Guitarra · DADGAD', [38,45,50,55,57,62]],
-  ['Guitarra · Sol abierto', [38,43,50,55,59,62]], ['Bajo', [28,33,38,43]], ['Bajo · Drop D', [26,33,38,43]],
-  ['Ukelele', [67,60,64,69]],
+  ['Guitarra · medio tono abajo', [39,44,49,54,58,63]], ['Guitarra · un tono abajo', [38,43,48,53,57,62]],
+  ['Guitarra · DADGAD', [38,45,50,55,57,62]], ['Guitarra · Sol abierto', [38,43,50,55,59,62]], ['Guitarra · Re abierto', [38,45,50,54,57,62]],
+  ['Bajo', [28,33,38,43]], ['Bajo · Drop D', [26,33,38,43]], ['Bajo · medio tono abajo', [27,32,37,42]], ['Bajo · 5 cuerdas', [23,28,33,38,43]],
+  ['Ukelele', [67,60,64,69]], ['Ukelele · Sol grave', [55,60,64,69]], ['Ukelele · en Re', [69,62,66,71]], ['Ukelele · barítono', [50,55,59,64]],
+  ['Timple', [67,60,64,69,62]], ['Timple · medio tono arriba', [68,61,65,70,63]], ['Timple · un tono arriba', [69,62,66,71,64]],
+  ['Bandurria', [56,61,66,71,76,81]], ['Laúd', [44,49,54,59,64,69]], ['Mandolina', [55,62,69,76]], ['Cuatro venezolano', [57,62,66,59]],
 ];
 const MODE_NAMES = ['Mayor (jónico)','Dórico','Frigio','Lidio','Mixolidio','Menor natural (eólico)','Locrio'];
 const MODES = MODE_NAMES.map(n => SCALES.find(s => s[0] === n));
+// Cada nota de la escala lleva una letra distinta; entre Do♯ y Re♭ se elige la tonalidad con menos alteraciones.
+function spelling(root, mode, plain) {
+  const natural = [0,2,4,5,7,9,11], steps = MODES[mode][1], off = (pc, letter) => ((pc - natural[letter] + 18) % 12) - 6;
+  const tried = natural.map((_, l) => l).filter(l => Math.abs(off(root, l)) <= (natural.includes(root) ? 0 : 1)).map(first => {
+    const notes = steps.map((step, i) => { const letter = (first + i) % 7, pc = (root + step) % 12; return { pc, letter, acc: off(pc, letter) }; });
+    return { notes, cost: notes.reduce((a, n) => a + Math.abs(n.acc), 0), usual: plain[root].startsWith('CDEFGAB'[first]) };
+  }).sort((a, b) => a.cost - b.cost || b.usual - a.usual);
+  const notes = tried[0].notes, flats = notes.some(n => n.acc < 0), sharps = notes.some(n => n.acc > 0);
+  return Array.from({ length: 12 }, (_, pc) => {
+    const n = notes.find(n => n.pc === pc);
+    if (n) return { letter: n.letter, acc: n.acc };
+    let letter = natural.indexOf(pc);
+    if (letter < 0) letter = flats ? natural.indexOf(pc + 1) : sharps ? natural.indexOf(pc - 1) : 'CDEFGAB'.indexOf(plain[pc][0]);
+    return { letter, acc: off(pc, letter) };
+  });
+}
+const accidental = n => (n < 0 ? '♭' : '♯').repeat(Math.abs(n));
 const PROGRESSIONS = [
   [[1,5,6,4],[1,6,4,5],[2,5,1,1],[1,4,5,4]], [[1,4,1,4],[1,7,4,1],[1,2,3,2]], [[1,2,1,2],[1,2,3,2],[1,7,6,2]],
   [[1,2,1,2],[1,2,1,5],[4,5,1,1]], [[1,7,4,1],[1,5,4,4],[1,4,7,4]], [[1,6,3,7],[1,4,5,1],[1,7,6,7]],
@@ -88,7 +109,7 @@ function voicings(root, suffix, tuning) {
   return generated(root, type, tuning);
 }
 function generated(root, type, tuning) {
-  const uke = tuning.length === 4 && tuning[0] === 67;
+  const uke = tuning.length <= 5 && tuning[0] >= 50;
   const wanted = new Set(type.intervals.map(i => (root + i) % 12));
   const required = new Set(wanted);
   if (type.intervals.length === 4 && type.intervals.includes(7)) required.delete((root + 7) % 12);
