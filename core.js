@@ -25,8 +25,9 @@ const INSTRUMENTS = [
   ['Guitarra · DADGAD', [38,45,50,55,57,62]], ['Guitarra · Sol abierto', [38,43,50,55,59,62]], ['Guitarra · Re abierto', [38,45,50,54,57,62]],
   ['Bajo', [28,33,38,43]], ['Bajo · Drop D', [26,33,38,43]], ['Bajo · medio tono abajo', [27,32,37,42]], ['Bajo · 5 cuerdas', [23,28,33,38,43]],
   ['Ukelele', [67,60,64,69]], ['Ukelele · Sol grave', [55,60,64,69]], ['Ukelele · en Re', [69,62,66,71]], ['Ukelele · barítono', [50,55,59,64]],
-  ['Timple', [67,60,64,69,62]], ['Timple · medio tono arriba', [68,61,65,70,63]], ['Timple · un tono arriba', [69,62,66,71,64]],
+  ['Timple', [67,72,64,69,74]], ['Timple · medio tono arriba', [68,73,65,70,75]], ['Timple · un tono arriba', [69,74,66,71,76]],
   ['Bandurria', [56,61,66,71,76,81]], ['Laúd', [44,49,54,59,64,69]], ['Mandolina', [55,62,69,76]], ['Cuatro venezolano', [57,62,66,59]],
+  ['Charango', [67,72,64,69,76]], ['Banjo', [67,50,55,59,62]], ['Banjo · Do doble', [67,48,55,60,62]], ['Violín', [55,62,69,76]],
 ];
 const MODE_NAMES = ['Mayor (jónico)','Dórico','Frigio','Lidio','Mixolidio','Menor natural (eólico)','Locrio'];
 const MODES = MODE_NAMES.map(n => SCALES.find(s => s[0] === n));

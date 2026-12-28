@@ -63,6 +63,8 @@ let instrument = store.get('instrumento', 'Guitarra'), lefty = store.get('zurdo'
 const tuning = () => (INSTRUMENTS.find(i => i[0] === instrument) ?? INSTRUMENTS[0])[1];
 const isBass = () => instrument.startsWith('Bajo');
 const mirrored = a => lefty ? a.slice().reverse() : a;
+// En el banjo la 5.ª cuerda es el bordón: se afina, pero no entra en acordes ni escalas.
+const fretted = () => instrument.startsWith('Banjo') ? tuning().slice(1) : tuning();
 
 // ---------- piezas ----------
 const rootPicker = (root, set) => chips(6, NOTES.map((n, i) => chip(n, i === root, () => set(i))));
@@ -103,7 +105,7 @@ function scalePosition(intervals, root, t, number) {
   }
 }
 function fretboard(intervals, root, names = NOTES) {
-  const t = tuning(), order = mirrored(t.map((_, i) => i)), count = intervals.length;
+  const t = fretted(), order = mirrored(t.map((_, i) => i)), count = intervals.length;
   if (neck.pos > count) neck.pos = 1;
   const rows = el('div'), ideas = el('div', { style: 'width:100%;display:flex;flex-direction:column;gap:8px;text-align:center' });
   const shape = neck.byPosition ? scalePosition(intervals, root, t, neck.pos) : null;
@@ -353,7 +355,7 @@ screens.escalas = () => {
 // --- Acordes ---
 const ch = { root: 0, type: '', position: 0, triads: false, inv: 0, set: null };
 screens.acordes = () => {
-  const t = tuning(), type = chordType(ch.type);
+  const t = fretted(), type = chordType(ch.type);
   const upd = o => { Object.assign(ch, o); render(); };
   const list = ch.triads ? ['', 'm', 'dim', 'aug'].map(chordType) : CHORDS;
   let body;
@@ -643,7 +645,7 @@ screens.rutinas = () => {
 };
 const ex = { bpm: 70, faster: false };
 screens.ejercicio = id => {
-  const [name, , tip] = EXERCISES[id], t = tuning(), steps = exerciseSteps(id, t);
+  const [name, , tip] = EXERCISES[id], t = fretted(), steps = exerciseSteps(id, t);
   const now = el('div', { class: 'serif', style: 'font-size:44px;color:#e9cf94' }), tab = el('div', { style: 'width:100%;font:15px monospace' });
   const playingThis = () => playing === 'ejercicio';
   let drawn = -1;
