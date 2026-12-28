@@ -729,9 +729,7 @@ screens.grabadora = () => {
       el('div', { class: 'row' },
         el('button', { style: 'padding:14px 10px 14px 0;color:#e9cf94;font-size:20px', onclick: e => { const me = e.currentTarget, was = sounding === me; silence(); if (was) return; stopSound(); session('playback'); player.src = URL.createObjectURL(a.blob); player.play(); sounding = me; me.textContent = '■'; } }, '▶'),
         title),
-      el('div', { class: 'row between' },
-        // Cambiar de categoría
-        select(categories().map(c => [c, T(c)]), a.cat ?? 'Ensayos', v => save({ ...a, cat: v })),
+      el('div', { class: 'row', style: 'justify-content:flex-end' },
         small(T('Renombrar'), () => {
           const edit = naming(a.name, v => v ? save({ ...a, name: v }) : reload(), el('button', { class: 'grey', style: 'padding:8px', onclick: reload }, T('Cancelar')));
           silence(); item.replaceChildren(edit.box); edit.input.focus();
@@ -777,7 +775,6 @@ screens.grabadora = () => {
       light.className = 'lamp r'; button.textContent = '■';
     } catch { error.textContent = 'Para el micrófono, abre este enlace en Safari y permite el acceso.'; }
   });
-  const file = el('input', { type: 'file', accept: 'audio/*', style: 'color:#998b73', onchange: e => { const f = e.target.files[0]; if (f) addAudio(f.name.replace(/\.[^.]+$/, ''), f, shelf).then(reload); } });
   // Categorías: las dos de siempre y las que cree cada uno.
   if (!categories().includes(shelf)) shelf = 'Ensayos';
   const name = el('input', { type: 'text', placeholder: T('Nombre de la categoría') });
@@ -791,8 +788,7 @@ screens.grabadora = () => {
     const gone = shelf;
     tx('readonly', s => s.getAll()).then(all => Promise.all(all.filter(a => a.cat === gone).map(a => tx('readwrite', s => s.put({ ...a, cat: 'Ideas' }))))).then(() => { store.set('categorias', store.get('categorias', []).filter(c => c !== gone)); shelf = 'Ideas'; render(); });
   } }, T('Borrar esta categoría'));
-  return [h(T('Grabar')), tabs, adder, light, button, grey(`${T('Toca ● para grabar. Se guarda en')} «${T(shelf)}».`), error, asking, list, remove,
-    grey(T('Importar audio')), file];
+  return [h(T('Grabar')), tabs, adder, light, button, grey(`${T('Toca ● para grabar. Se guarda en')} «${T(shelf)}».`), error, asking, list, remove];
 };
 screens.bucle = id => {
   const box = el('div', { style: 'width:100%;display:flex;flex-direction:column;align-items:center;gap:18px' });
