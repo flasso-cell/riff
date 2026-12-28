@@ -230,16 +230,27 @@ screens.afinador = () => {
   m.set(0);
   let alive = true, stream, timer;
   cleanup.push(() => { alive = false; clearInterval(timer); stream?.getTracks().forEach(t => t.stop()); });
-  microphone().then(s => {
+  const asked = microphone();
+  // Oído propio, creado ya (con el toque que abre la pantalla) y a la frecuencia del micrófono:
+  // en iPhone y iPad el de los sonidos, a 44100 Hz o creado más tarde, puede recibir solo silencio.
+  const ear = new AudioContext();
+  ear.resume();
+  cleanup.push(() => ear.close());
+  asked.then(s => {
     if (!alive) return s.getTracks().forEach(t => t.stop());
     stream = s;
-    const analyser = audio().createAnalyser();
+    ear.resume();
+    const analyser = ear.createAnalyser();
     analyser.fftSize = 4096;
-    ctx.createMediaStreamSource(s).connect(analyser);
+    ear.createMediaStreamSource(s).connect(analyser);
     const data = new Float32Array(4096);
+    let silent = 0;
     timer = setInterval(() => {
       analyser.getFloatTimeDomainData(data);
-      const f = detectPitch(data, ctx.sampleRate);
+      // Si no llega nada en tres segundos, se dice: no es lo mismo que no reconocer la nota.
+      silent = data.some(v => v) ? 0 : silent + 1;
+      error.textContent = silent > 33 ? 'No me llega sonido del micrófono. Cierra la app del todo y vuelve a abrirla.' : '';
+      const f = detectPitch(data, ear.sampleRate);
       if (!f) return;
       const exact = 69 + 12 * Math.log2(f / 440), midi = Math.round(exact), cents = (exact - midi) * 100, ok = Math.abs(cents) < 5;
       name.textContent = NOTES[((midi % 12) + 12) % 12];

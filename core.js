@@ -392,7 +392,7 @@ function detectPitch(x, sampleRate, threshold = 0.15) {
   if (win <= maxLag / 2) return null;
   let energy = 0;
   for (const v of x) energy += v * v;
-  if (Math.sqrt(energy / x.length) <= 0.005) return null;
+  if (Math.sqrt(energy / x.length) <= 0.002) return null;
   const diff = new Float32Array(maxLag + 1).fill(1);
   let running = 0;
   for (let lag = 1; lag <= maxLag; lag++) {
