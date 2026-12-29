@@ -193,6 +193,7 @@ const TOOLS = {
   base: ['Base','Batería, bajo y acordes'], cancionero: ['Cancionero','Tus canciones'], grabadora: ['Grabar','Ensayos e ideas'],
   tararear: ['Tararear','Notas y tablatura'],
   componer: ['Componer','Beta · en pruebas'],
+  mastil: ['Notas del mástil','Juego para aprenderlas'],
   escalas: ['Escalas','En el mástil'], acordes: ['Acordes','Cómo se tocan'], progresiones: ['Progresiones','Ideas por modos'],
 };
 screens.inicio = () => [
@@ -201,7 +202,7 @@ screens.inicio = () => [
     el('div', { style: 'width:40px;height:1px;background:#e9cf94;margin:4px auto 8px' }),
     el('div', { style: 'font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#e9cf94' }, T('Afina · Practica · Toca')),
     el('button', { style: 'position:absolute;right:-6px;top:6px;font-size:24px;color:#998b73;padding:8px', onclick: () => go('ajustes') }, '⚙︎')),
-  [['Prepárate',['afinador','metronomo','rutinas']],['Toca',['base','cancionero','grabadora']],['Aprende',['escalas','acordes','progresiones']]].map(([s, ids]) =>
+  [['Prepárate',['afinador','metronomo','rutinas']],['Toca',['base','cancionero','grabadora']],['Aprende',['mastil','escalas','acordes','progresiones']]].map(([s, ids]) =>
     el('div', { style: 'width:100%' }, el('div', { style: 'font-size:10px;letter-spacing:4px;color:#998b73;text-transform:uppercase;margin-bottom:2px' }, T(s)),
       ids.map(id => el('button', { class: 'item', onclick: () => { if (id === 'componer') Object.assign(idea, { step: 1, message: '' }); go(id); } },
         el('span', { html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${DATOS.icons[{ componer: 'progresiones', tararear: 'grabadora' }[id] ?? id]}</svg>` }),
@@ -726,6 +727,83 @@ screens.ejercicio = id => {
     stepper('Tempo', ex.bpm, 40, 200, 5, v => { ex.bpm = v; if (playingThis()) start(); render(); }),
     chip(T('Subir velocidad en cada vuelta'), ex.faster, () => { ex.faster = !ex.faster; render(); }),
     ring(playingThis() ? '■' : '▶', () => { if (playingThis()) stopSound(); else { start(); if (ex.session) ex.session.since = ctx.currentTime; } render(); })];
+};
+
+// --- Notas del mástil: el juego ---
+// Método: una cuerda cada vez, primero las naturales, en orden aleatorio y repitiendo las que fallas.
+DATOS.icons.mastil = '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>';
+const game = { find: false, string: 0, sharps: false, show: false, timed: false };
+screens.mastil = () => {
+  const t = fretted(), natural = [0,2,4,5,7,9,11], pc = q => (t[q.s] + q.f) % 12;
+  if (game.string >= t.length) game.string = 0;
+  const strings = game.string < 0 ? t.map((_, i) => i) : [game.string];
+  const pool = strings.flatMap(s => Array.from({ length: 13 }, (_, f) => ({ s, f }))).filter(q => game.sharps || natural.includes(pc(q)));
+  const key = `record:${instrument}:${game.find}:${game.string}:${game.sharps}`;
+  const missed = [];
+  let q, done = false, right = 0, streak = 0, left = 60, clock, pause;
+  cleanup.push(() => { clearInterval(clock); clearTimeout(pause); });
+  const score = grey(''), ask = el('div', { class: 'serif', style: 'font-size:22px;text-align:center;min-height:34px' }), note = grey(''), neck = el('div', { style: 'width:100%' }), answers = el('div', { style: 'width:100%' });
+  const status = () => score.textContent = game.show ? '' : game.timed ? `${left} s · Aciertos ${right} · Récord ${store.get(key, 0)}` : `Aciertos ${right} · Seguidas ${streak}`;
+  const string = s => `${t.length - s}.ª cuerda (${NOTES[t[s] % 12]})`;
+  const draw = () => neck.replaceChildren(
+    ...t.map((_, i) => t.length - 1 - i).map(s => el('div', { style: `display:flex;${lefty ? 'flex-direction:row-reverse;' : ''}height:34px;opacity:${strings.includes(s) ? 1 : .35}` },
+      Array.from({ length: 13 }, (_, f) => {
+        const here = { s, f }, asked = q && q.s === s && q.f === f;
+        let text = null, colour = '#17110d', ink = '#f2e8d5';
+        if (game.show) { if (strings.includes(s) && (game.sharps || natural.includes(pc(here)))) text = NOTES[pc(here)]; }
+        else if (done && done.right.some(x => x.s === s && x.f === f)) { text = NOTES[pc(here)]; colour = '#8fe05a'; ink = '#17110d'; }
+        else if (done && done.wrong && done.wrong.s === s && done.wrong.f === f) { text = NOTES[pc(here)]; colour = '#d9453a'; }
+        else if (!game.find && asked) { text = '?'; colour = '#e9cf94'; ink = '#2a2018'; }
+        return el('button', { 'data-pos': `${s}:${f}`, style: `flex:1;min-width:0;display:flex;align-items:center;justify-content:center;border-${lefty ? 'left' : 'right'}:${f ? '1px solid #3b2d20' : '3px solid #e9cf94'};background:linear-gradient(#5a4632,#5a4632) center/100% 1px no-repeat`,
+          onclick: () => { if (game.find && !game.show && s === q?.s) answer(pc(here) === pc(q), here); else if (game.show) play(tone(freq(t[s] + f), 0.6), false, 'nota'); } },
+          text && el('span', { style: `width:24px;height:24px;border-radius:50%;border:1px solid #e9cf94;font-size:10px;line-height:22px;text-align:center;flex:none;background:${colour};color:${ink}` }, text));
+      }))),
+    el('div', { style: `display:flex;${lefty ? 'flex-direction:row-reverse' : ''}` }, Array.from({ length: 13 }, (_, f) => el('span', { class: 'grey', style: 'flex:1;text-align:center;font-size:10px;padding-top:2px' }, [0,3,5,7,9,12].includes(f) ? String(f) : ''))));
+  const next = () => {
+    done = false; note.textContent = ' ';
+    // Las falladas vuelven pronto.
+    const again = missed.length && Math.random() < 0.4 ? missed.shift() : null;
+    let pick = again;
+    while (!pick || (q && pick.s === q.s && pick.f === q.f && pool.length > 1)) pick = pool[Math.floor(Math.random() * pool.length)];
+    q = pick;
+    ask.textContent = game.find ? `Toca un ${NOTES[pc(q)]} en la ${string(q.s)}` : '¿Qué nota es?';
+    draw();
+  };
+  const answer = (ok, tapped) => {
+    if (done || left <= 0) return;
+    if (game.timed && !clock) clock = setInterval(() => {
+      left--; status();
+      if (left > 0) return;
+      clearInterval(clock); clearTimeout(pause);
+      const best = store.get(key, 0);
+      if (right > best) store.set(key, right);
+      ask.textContent = `Tiempo: ${right} aciertos${right > best ? ' · ¡récord!' : ''}`; note.textContent = '';
+      answers.replaceChildren(chip('Otra ronda', true, () => render()));
+      status();
+    }, 1000);
+    const goal = game.find ? pool.concat(q).filter(x => x.s === q.s && pc(x) === pc(q)) : [q];
+    done = { right: ok && tapped ? [tapped] : goal, wrong: !ok && tapped };
+    play(tone(freq(t[q.s] + q.f), 0.6), false, 'nota');
+    if (ok) { right++; streak++; } else {
+      streak = 0; missed.push(q);
+      // Pista para fijarla: la referencia más cercana.
+      const open = NOTES[t[q.s] % 12];
+      note.textContent = `Era ${NOTES[pc(q)]}: ${string(q.s)}, traste ${goal[0].f}${goal[0].f === 0 ? ' (al aire)' : goal[0].f === 12 ? `, como al aire (${open})` : ''}.`;
+    }
+    status(); draw();
+    pause = setTimeout(next, ok ? 500 : 1800);
+  };
+  const names = natural.concat(game.sharps ? [1,3,6,8,10] : []).sort((a, b) => a - b);
+  if (!game.show && !game.find) answers.replaceChildren(chips(game.sharps ? 6 : 7, names.map(n => chip(NOTES[n], false, () => answer(n === pc(q))))));
+  const set = o => { Object.assign(game, o); render(); };
+  status();
+  if (game.show) { ask.textContent = 'Míralas y tócalas'; draw(); } else next();
+  return [h(T('Notas del mástil')),
+    chips(3, [chip('¿Qué nota es?', !game.show && !game.find, () => set({ find: false, show: false })), chip('Encuéntrala', !game.show && game.find, () => set({ find: true, show: false })), chip('Ver las notas', game.show, () => set({ show: true }))]),
+    score, ask, neck, note, answers,
+    grey('Empieza por una cuerda. Cuando la tengas, pasa a la siguiente.'),
+    chips(4, [...t.map((_, i) => chip(`${t.length - i}.ª ${NOTES[t[i] % 12]}`, game.string === i, () => set({ string: i }))), chip('Todas', game.string < 0, () => set({ string: -1 }))]),
+    chips(2, [chip('Con sostenidos y bemoles', game.sharps, () => set({ sharps: !game.sharps })), chip('Contrarreloj (60 s)', game.timed, () => set({ timed: !game.timed }))])];
 };
 
 // --- Grabadora ---
