@@ -833,17 +833,17 @@ screens.oido = () => {
     play(out, false, 'oido');
   };
   const listen = () => { sound(q.answer); heard = true; if (!done) { ask.textContent = '¿Qué has oído?'; note.textContent = ' '; } };
-  const draw = () => answers.replaceChildren(chips(2, set.list.slice(0, level()).map(a => {
+  const draw = () => answers.replaceChildren(...[chips(2, set.list.slice(0, level()).map(a => {
     const c = chip(a[0], false, () => choose(a));
     if (done && a === q.answer) c.style.cssText += 'border-color:#8fe05a;color:#8fe05a';
     if (done && a === done.chosen && a !== q.answer) c.style.cssText += 'border-color:#d9453a;color:#d9453a';
     return c;
-  })), done && done.chosen !== q.answer && el('div', { style: 'padding-top:10px' }, chip('Siguiente', true, () => { next(); listen(); })));
+  })), done && done.chosen !== q.answer && el('div', { style: 'padding-top:10px' }, chip('Siguiente', true, () => { next(); listen(); }))].filter(Boolean));
   const next = () => {
     const options = set.list.slice(0, level());
     let a = options[Math.floor(Math.random() * options.length)];
     q = { answer: a, root: 48 + Math.floor(Math.random() * 13) };
-    done = false; heard = false; ask.textContent = 'Toca ▶ y escucha'; note.textContent = ' '; draw();
+    done = false; heard = false; ask.textContent = 'Toca y escucha'; note.textContent = ' '; draw();
   };
   const choose = a => {
     // Después de fallar, se pueden tocar las opciones para compararlas.
