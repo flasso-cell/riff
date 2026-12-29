@@ -194,6 +194,7 @@ const TOOLS = {
   tararear: ['Tararear','Notas y tablatura'],
   componer: ['Componer','Beta · en pruebas'],
   mastil: ['Notas del mástil','Juego para aprenderlas'],
+  oido: ['Oído','Juego de intervalos y acordes'],
   escalas: ['Escalas','En el mástil'], acordes: ['Acordes','Cómo se tocan'], progresiones: ['Progresiones','Ideas por modos'],
 };
 screens.inicio = () => [
@@ -202,7 +203,7 @@ screens.inicio = () => [
     el('div', { style: 'width:40px;height:1px;background:#e9cf94;margin:4px auto 8px' }),
     el('div', { style: 'font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#e9cf94' }, T('Afina · Practica · Toca')),
     el('button', { style: 'position:absolute;right:-6px;top:6px;font-size:24px;color:#998b73;padding:8px', onclick: () => go('ajustes') }, '⚙︎')),
-  [['Prepárate',['afinador','metronomo','rutinas']],['Toca',['base','cancionero','grabadora']],['Aprende',['mastil','escalas','acordes','progresiones']]].map(([s, ids]) =>
+  [['Prepárate',['afinador','metronomo','rutinas']],['Toca',['base','cancionero','grabadora']],['Aprende',['mastil','oido','escalas','acordes','progresiones']]].map(([s, ids]) =>
     el('div', { style: 'width:100%' }, el('div', { style: 'font-size:10px;letter-spacing:4px;color:#998b73;text-transform:uppercase;margin-bottom:2px' }, T(s)),
       ids.map(id => el('button', { class: 'item', onclick: () => { if (id === 'componer') Object.assign(idea, { step: 1, message: '' }); go(id); } },
         el('span', { html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${DATOS.icons[{ componer: 'progresiones', tararear: 'grabadora' }[id] ?? id]}</svg>` }),
@@ -804,6 +805,67 @@ screens.mastil = () => {
     grey('Empieza por una cuerda. Cuando la tengas, pasa a la siguiente.'),
     chips(4, [...t.map((_, i) => chip(`${t.length - i}.ª ${NOTES[t[i] % 12]}`, game.string === i, () => set({ string: i }))), chip('Todas', game.string < 0, () => set({ string: -1 }))]),
     chips(2, [chip('Con sostenidos y bemoles', game.sharps, () => set({ sharps: !game.sharps })), chip('Contrarreloj (60 s)', game.timed, () => set({ timed: !game.timed }))])];
+};
+
+// --- Juego de oído ---
+// Se empieza con pocas opciones; cada seis aciertos se añade una.
+DATOS.icons.oido = '<path d="M6 9a6 6 0 0 1 12 0c0 4-4 4.5-4 8a3 3 0 0 1-6 .5M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-1.5 2-2.5 3"/>';
+const EAR = {
+  intervals: { start: 3, list: [['Octava',[0,12]], ['Quinta',[0,7]], ['Tercera mayor',[0,4]], ['Tercera menor',[0,3]], ['Cuarta',[0,5]], ['Segunda mayor',[0,2]], ['Sexta mayor',[0,9]], ['Segunda menor',[0,1]], ['Séptima menor',[0,10]], ['Séptima mayor',[0,11]], ['Sexta menor',[0,8]], ['Tritono',[0,6]]] },
+  chords: { start: 2, list: [['Mayor',[0,4,7]], ['Menor',[0,3,7]], ['Séptima',[0,4,7,10]], ['Disminuido',[0,3,6]], ['Aumentado',[0,4,8]], ['Mayor séptima',[0,4,7,11]], ['Menor séptima',[0,3,7,10]]] },
+};
+const hearing = { kind: 'intervals' };
+screens.oido = () => {
+  const set = EAR[hearing.kind], key = 'oido:' + hearing.kind;
+  const level = () => Math.min(set.list.length, set.start + Math.floor(store.get(key, 0) / 6));
+  let q, heard = false, done = false, right = 0, streak = 0, wait;
+  cleanup.push(() => clearTimeout(wait));
+  const score = grey(''), ask = el('div', { class: 'serif', style: 'font-size:22px;text-align:center' }), note = grey(' '), answers = el('div', { style: 'width:100%' });
+  const status = () => score.textContent = `Aciertos ${right} · Seguidas ${streak} · ${level()} de ${set.list.length} opciones`;
+  // Intervalo: una nota y después la otra. Acorde: las notas una a una y luego juntas.
+  const sound = ([, steps]) => {
+    const chord = hearing.kind === 'chords', gap = chord ? 0.22 : 0.7, out = new Float32Array(Math.round(SR * (chord ? 2.8 : 2)));
+    steps.forEach((x, i) => {
+      const one = pluck(freq(q.root + x), 1.2);
+      mix(one, out, Math.round(SR * gap * i), 0.45);
+      if (chord) mix(one, out, Math.round(SR * 1.4), 0.3);
+    });
+    play(out, false, 'oido');
+  };
+  const listen = () => { sound(q.answer); heard = true; if (!done) { ask.textContent = '¿Qué has oído?'; note.textContent = ' '; } };
+  const draw = () => answers.replaceChildren(chips(2, set.list.slice(0, level()).map(a => {
+    const c = chip(a[0], false, () => choose(a));
+    if (done && a === q.answer) c.style.cssText += 'border-color:#8fe05a;color:#8fe05a';
+    if (done && a === done.chosen && a !== q.answer) c.style.cssText += 'border-color:#d9453a;color:#d9453a';
+    return c;
+  })), done && done.chosen !== q.answer && el('div', { style: 'padding-top:10px' }, chip('Siguiente', true, () => { next(); listen(); })));
+  const next = () => {
+    const options = set.list.slice(0, level());
+    let a = options[Math.floor(Math.random() * options.length)];
+    q = { answer: a, root: 48 + Math.floor(Math.random() * 13) };
+    done = false; heard = false; ask.textContent = 'Toca ▶ y escucha'; note.textContent = ' '; draw();
+  };
+  const choose = a => {
+    // Después de fallar, se pueden tocar las opciones para compararlas.
+    if (done) { if (done.chosen !== q.answer) sound(a); return; }
+    if (!heard) return;
+    done = { chosen: a };
+    if (a === q.answer) {
+      right++; streak++;
+      const before = level();
+      store.set(key, store.get(key, 0) + 1);
+      note.textContent = level() > before ? `Nueva opción: ${set.list[level() - 1][0]}` : '¡Bien!';
+      wait = setTimeout(() => { next(); listen(); }, level() > before ? 1800 : 900);
+    } else {
+      streak = 0;
+      note.textContent = `Era ${q.answer[0]}. Toca las opciones para compararlas.`;
+    }
+    status(); draw();
+  };
+  next(); status();
+  return [h(T('Oído')),
+    chips(2, [['intervals','Intervalos'], ['chords','Acordes']].map(([k, n]) => chip(n, hearing.kind === k, () => { hearing.kind = k; render(); }))),
+    score, ask, ring('▶', listen), note, answers];
 };
 
 // --- Grabadora ---
