@@ -60,6 +60,8 @@ const animate = f => { let id; const tick = () => { f(); id = requestAnimationFr
 
 // ---------- ajustes ----------
 let instrument = store.get('instrumento', 'Guitarra'), lefty = store.get('zurdo', false);
+// Si el que estaba elegido ya no existe, vuelve a guitarra.
+if (!INSTRUMENTS.some(i => i[0] === instrument)) instrument = 'Guitarra';
 const tuning = () => (INSTRUMENTS.find(i => i[0] === instrument) ?? INSTRUMENTS[0])[1];
 const isBass = () => instrument.startsWith('Bajo');
 const mirrored = a => lefty ? a.slice().reverse() : a;
